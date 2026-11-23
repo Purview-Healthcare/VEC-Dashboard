@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zero Pay Follow-up Preview</title>
+<style>
+
+:root {
+  color-scheme: light;
+  --page: #f9f9f7;
+  --surface: #fcfcfb;
+  --surface-2: #f3f2ee;
+  --ink: #0b0b0b;
+  --ink-2: #52514e;
+  --muted: #898781;
+  --grid: #e1e0d9;
+  --axis: #c3c2b7;
+  --border: rgba(11,11,11,0.10);
+  --accent: #2a78d6;
+  --accent-wash: rgba(42,120,214,0.08);
+  --s1: #2a78d6;
+  --s2: #eb6834;
+  --s3: #1baf7a;
+  --good: #006300;
+  --bad: #d03b3b;
+  --warn-bg: #fff4dc;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --surface-2: #242422;
+    --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10);
+    --accent: #3987e5; --accent-wash: rgba(57,135,229,0.12);
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70;
+    --good: #0ca30c; --bad: #e66767; --warn-bg: #3a2f14;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0d0d0d; --surface: #1a1a19; --surface-2: #242422;
+  --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
+  --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10);
+  --accent: #3987e5; --accent-wash: rgba(57,135,229,0.12);
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70;
+  --good: #0ca30c; --bad: #e66767; --warn-bg: #3a2f14;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.wrap { max-width: 1320px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 22px; margin: 0 0 2px; font-weight: 650; }
+.sub { color: var(--ink-2); margin: 0 0 20px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+button, select, input { font: inherit; color: var(--ink); }
+button { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+button:hover { background: var(--surface-2); }
+button.primary { background: var(--accent); color: #fff; border-color: transparent; }
+select, input[type=search], input.dt { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; }
+.drop { border: 2px dashed var(--axis); border-radius: 10px; padding: 24px 16px; text-align: center; cursor: pointer; transition: background .15s; }
+.drop.over { background: var(--accent-wash); border-color: var(--accent); }
+.drop strong { display: block; font-size: 16px; margin-bottom: 4px; }
+.drop .hint { color: var(--ink-2); font-size: 13px; max-width: 900px; margin: 0 auto; }
+.files { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.chip { background: var(--surface-2); border-radius: 999px; padding: 4px 10px; font-size: 12px; color: var(--ink-2); }
+.chip b { color: var(--ink); font-weight: 600; }
+.chip.warnchip { background: var(--warn-bg); }
+.controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end; }
+.controls label, .controls .ctl { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink-2); }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; }
+.seg button.on { background: var(--accent); color: #fff; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.kpi .l { font-size: 12px; color: var(--ink-2); }
+.kpi .v { font-size: 22px; font-weight: 650; margin-top: 2px; }
+.kpi .n { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend { display: flex; gap: 16px; font-size: 12px; color: var(--ink-2); margin: 0 0 8px; flex-wrap: wrap; }
+.chartbox { position: relative; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.12); white-space: nowrap; display: none; z-index: 5; }
+.tip .t { font-weight: 600; margin-bottom: 4px; }
+.tip .r { display: flex; justify-content: space-between; gap: 16px; }
+.tblwrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 8px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--grid); }
+th { font-size: 12px; font-weight: 600; color: var(--ink-2); background: var(--surface); position: sticky; top: 0; }
+th:first-child, td:first-child { text-align: left; }
+tr.month { cursor: pointer; font-weight: 600; }
+tr.month:hover, tr.pat:hover { background: var(--accent-wash); }
+tr.month.open { background: var(--surface-2); }
+tr.pat { cursor: pointer; }
+tr.pat td:first-child { padding-left: 34px; }
+tr.pat .mrn { color: var(--muted); font-size: 12px; margin-left: 6px; }
+tr.total td { font-weight: 650; border-top: 2px solid var(--axis); border-bottom: 0; }
+.caret { display: inline-block; width: 14px; color: var(--muted); transition: transform .15s; }
+.open > td > .caret { transform: rotate(90deg); }
+tr.detail > td { padding: 0 10px 12px 34px; background: var(--surface-2); }
+.inv { margin-top: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+.inv h4 { margin: 0 0 6px; font-size: 13px; display: flex; gap: 12px; flex-wrap: wrap; align-items: baseline; }
+.inv h4 a { font-weight: 400; font-size: 12px; color: var(--accent); }
+.inv table th, .inv table td { padding: 4px 8px; font-size: 12px; }
+.inv table th { position: static; }
+.inv td.wrap, .inv th.wrap { white-space: normal; text-align: left; min-width: 160px; max-width: 520px; }
+.patbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 8px 10px 8px 34px; background: var(--surface-2); font-size: 12px; color: var(--ink-2); }
+.neg { color: var(--bad); }
+.na { color: var(--muted); font-weight: 400; }
+.pill { display: inline-block; font-size: 12px; font-weight: 500; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); white-space: nowrap; }
+.pill.src { font-size: 11px; padding: 0 6px; margin-left: 6px; }
+td .pill { text-align: left; }
+.stats { display: flex; flex-wrap: wrap; gap: 6px; }
+.stats button { font-size: 12px; padding: 2px 8px; border-radius: 999px; }
+.patbar b { color: var(--ink); font-weight: 600; }
+td.st { text-align: left; }
+.ins { border-top: 1px solid var(--grid); padding: 12px 0; }
+.ins:first-child { border-top: 0; padding-top: 0; }
+.ins-h { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.ins-h .ic { width: 20px; text-align: center; font-weight: 700; }
+.ins-h .ti { font-weight: 600; flex: 1 1 280px; }
+.ins-h .fig { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.ins-h .fig .muted { font-weight: 400; }
+.ins p { margin: 4px 0 0 30px; font-size: 13px; color: var(--ink-2); }
+.ins p b { color: var(--ink); }
+.ins .act { margin: 6px 0 0 30px; display: flex; gap: 8px; flex-wrap: wrap; }
+.ins .act button { font-size: 12px; padding: 3px 10px; }
+.ins .list { margin: 8px 0 0 30px; max-height: 420px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+.ins .list th, .ins .list td { padding: 5px 8px; font-size: 12px; }
+.ins .list td.l, .ins .list th.l { text-align: left; white-space: normal; min-width: 120px; }
+.suggest { background: var(--warn-bg); border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; }
+.suggest h3 { margin: 0 0 6px; font-size: 14px; }
+.suggest ol { margin: 0; padding-left: 20px; }
+.suggest li { margin: 6px 0; font-size: 13px; }
+.suggest li b { font-weight: 600; }
+.sev-high { color: #d03b3b; } .sev-med { color: #c98500; } .sev-info { color: var(--accent); }
+.muted { color: var(--muted); }
+.note { font-size: 12px; color: var(--ink-2); margin: 8px 0 0; }
+.warn { background: var(--warn-bg); border-radius: 8px; padding: 8px 12px; font-size: 13px; margin-top: 12px; }
+details summary { cursor: pointer; font-weight: 600; }
+.recon td, .recon th { font-size: 12px; padding: 6px 8px; }
+.recon td.l, .recon th.l { text-align: left; white-space: normal; }
+.ok { color: var(--good); font-weight: 600; }
+.hidden { display: none !important; }
+.row-between { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.row-between h2 { font-size: 15px; margin: 0; }
+tr.noterow > td { padding: 0 10px 10px 34px; background: transparent; white-space: normal; text-align: left; font-size: 12px; color: var(--ink-2); }
+.arnote { margin-top: 4px; padding: 6px 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; max-width: min(1100px, calc(100vw - 110px)); }
+.arnote > b { color: var(--ink); font-weight: 600; margin-right: 4px; }
+.arnote.none { background: transparent; border-style: dashed; color: var(--muted); }
+.arnote .nh { display: inline; color: var(--ink); }
+.arnote summary { cursor: pointer; }
+.arnote .more, .arnote .older > summary { color: var(--accent); }
+.arnote .older-n { border-top: 1px solid var(--grid); margin-top: 6px; padding-top: 6px; }
+.arnote .older-n .nh { display: block; }
+.summary .lead { font-size: 15px; color: var(--ink); margin: 2px 0 14px; }
+.sum-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 28px; }
+.sum-grid h3 { font-size: 13px; font-weight: 600; margin: 0 0 4px; color: var(--ink); }
+.sum-grid ol, .sum-grid ul { margin: 0; padding-left: 18px; font-size: 13px; color: var(--ink-2); }
+.sum-grid ul.plain { list-style: none; padding-left: 0; }
+.sum-grid li { margin: 3px 0; }
+.sum-grid a { color: var(--accent); cursor: pointer; text-decoration: none; }
+.sum-grid a:hover { text-decoration: underline; }
+.summary .lead2 { font-size: 14px; color: var(--ink); margin: -6px 0 14px; }
+.fu-chips { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 4px 0 10px; font-size: 12px; color: var(--ink-2); }
+.fu-chips .seg button { font-size: 12px; padding: 3px 10px; }
+.fu-chips label { display: inline-flex; gap: 5px; align-items: center; }
+.fu-chips select { font-size: 12px; padding: 3px 6px; }
+.fu-kpis .kpi .v { font-size: 20px; }
+.fu-warn { margin: 0 0 10px; font-size: 12px; }
+.fu-wrap { max-height: 680px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+#fuTbl th, #fuTbl td { padding: 6px 8px; font-size: 12px; vertical-align: top; }
+#fuTbl th.l, #fuTbl td.l { text-align: left; white-space: normal; }
+#fuTbl td.l { min-width: 80px; max-width: 300px; }
+#fuTbl tr.fur { cursor: pointer; }
+#fuTbl tr.fur:hover { background: var(--accent-wash); }
+#fuTbl tr.fur.open { background: var(--surface-2); }
+#fuTbl tr.fud > td { background: var(--surface-2); white-space: normal; text-align: left; padding: 2px 12px 12px 30px; }
+#fuTbl .sm { font-size: 11.5px; color: var(--ink-2); }
+#fuTbl .sm.muted { color: var(--muted); }
+#fuTbl .sm.neg { color: var(--bad); }
+.pill.pend { color: #d03b3b; border-color: currentColor; }
+.pill.res { color: var(--good); border-color: currentColor; }
+.checklist { font-size: 13px; color: var(--ink-2); margin: 8px 0 0; padding-left: 20px; }
+.checklist li { margin: 3px 0; }
+@media (max-width: 640px) { .kpi .v { font-size: 18px; } th, td { padding: 6px; } }
+
+.rep { max-width: 1320px; margin: 0 auto; padding: 24px 16px 64px; }
+.rep h1 { font-size: 22px; } .rep h2.sec { font-size: 18px; margin: 28px 0 8px; }
+.rep p, .rep li { color: var(--ink-2); font-size: 14px; } .rep b { color: var(--ink); }
+.frame { border: 2px dashed var(--axis); border-radius: 12px; padding: 12px; background: var(--page); }
+.cap { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+.rt { width: 100%; border-collapse: collapse; margin: 8px 0; } .rt th, .rt td { text-align: left; white-space: normal; font-size: 13px; padding: 7px 10px; }
+</style>
+</head>
+<body>
+<div class="rep">
+<h1>Zero pay &amp; partial pay follow-up: what Dr. Sood will see</h1>
+<p class="sub">VEC Monthly Revenue dashboard · live at <a href="https://purview-healthcare.github.io/VEC-Dashboard/">purview-healthcare.github.io/VEC-Dashboard</a> · 23 November 2026</p>
+
+<p>Dr. Sood asked to see, for every zero pay and partially paid claim: <b>whether it is resolved or still pending</b>, <b>what follow-up has been taken</b>, and, where a COB claim is needed, <b>whether it was filed and when</b>. The dashboard now answers all three. The screens below are the real dashboard filled with <b>made-up sample patients</b> (no real patient data appears in this report).</p>
+
+<h2 class="sec">1. At the top of the report: one line in the Summary</h2>
+<div class="frame"><div class="card summary" style="margin:0"><div class="row-between"><h2>Summary</h2><span class="muted" style="font-size:12px">May 2025 – Aug 2026 · months by posting date · no filters · 9 files (10 reports) loaded</span></div>
+    <p class="lead">May 2025 – Aug 2026: <b>$2,910.00</b> charged, <b>$155.00</b> adjusted and <b>$1,960.00</b> collected (insurance $1,360.00, patients $600.00; Barti collection rate 69%, or 68% counting only payments matched to a charge). Still pending: <b>$845.00</b>, of which <b>$420.00</b> is with insurance and <b>$425.00</b> with patients, across 13 patients.</p>
+    <p class="lead2">Zero &amp; partial pay follow-up since Jun 2026: <b>6 claims</b> flagged, 2 resolved and <b>4 pending</b> ($230.00 still with insurance), of which <b>1</b> has no follow-up since it was flagged. COB claims: 1 filed, <b>1 still to file</b>.</p>
+    <div class="sum-grid">
+      <div><h3>Needs attention first</h3><ol><li><a>Denied claims (per the denial log) still unpaid: 1 ($180.00)</a></li><li><a>Zero or partial pay claims with no follow-up since they were flagged: 1 ($60.00)</a></li><li><a>COB claims needed but not filed: 1 ($100.00)</a></li><li><a>Insurance claims with no payment after 30+ days: 2 ($260.00)</a></li></ol></div>
+      <div><h3>Data checks</h3><ul class="plain"><li><span class="ok">✓</span> Payment reports add up to their own totals</li><li><span class="ok">✓</span> Charge report arithmetic checks out on every row</li><li><span class="sev-med">⚠</span> 1 unreadable amount or date (see Data checks)</li><li><span class="muted">•</span> 11 of 12 payments matched to an invoice; 1 ($40.00) did not</li><li><span class="sev-med">⚠</span> 2 worklog entries point to another patient’s invoice</li></ul></div>
+      <div><h3>Things to know</h3><ul><li>Office Mate rows (May 2025 – Apr 2026) have no patient payments or patient balances, so those show as n/a.</li><li>1 Office Mate slip is the same visit as a Barti invoice and is left out of the totals.</li></ul></div>
+    </div></div>
+</div>
+<p class="cap">The new line is the second paragraph. "Needs attention first" now also lists claims with no follow-up and COB claims not filed; each one opens its worklist. The same lines appear at the top of every CSV export.</p>
+
+<h2 class="sec">2. The new section: Zero pay &amp; partial pay follow-up</h2>
+<div class="frame"><div class="card" style="margin:0">
+      <div class="row-between">
+        <h2>Zero pay &amp; partial pay follow-up <span class="muted" style="font-weight:400;font-size:12px">Services from Jun 2026, when Barti started. Click a claim for every entry on it.</span></h2>
+        <button>Export follow-up CSV</button>
+      </div>
+      <div><p class="note" style="margin:0 0 10px">Claims that came back zero pay or partially paid (TriZetto denials for medical claims, the posting team's zero-pay list and denial log) and claims identified for a COB filing (COB submission log, AR entries marked COB). <b>Resolved</b> means Barti shows nothing left with insurance (paid, adjusted off or moved to the patient) and no COB claim is still to file or waiting on the secondary payer. <b>Latest follow-up</b> is the newest AR, COB or TriZetto note.</p>
+    <div class="warn fu-warn">1 TriZetto claim matched no Barti invoice (no patient with that last name on that service date); it is listed as “Not in Barti”.</div>
+    <div class="kpis fu-kpis"><div class="kpi"><div class="l">Claims flagged</div><div class="v">6</div><div class="n">Zero pay 2 · partial pay 3 · not judged 1</div></div>
+      <div class="kpi"><div class="l">Resolved</div><div class="v">2</div><div class="n">Insurance paid 1 · moved to patient 1 · adjusted off 0</div></div>
+      <div class="kpi"><div class="l">Pending</div><div class="v">4</div><div class="n">$230.00 still with insurance</div></div>
+      <div class="kpi"><div class="l">No follow-up since flagged</div><div class="v">1</div><div class="n">Pending claims with no AR, COB or TriZetto note since they were flagged</div></div>
+      <div class="kpi"><div class="l">COB claims filed</div><div class="v">1</div><div class="n">2 needed · 1 still to file</div></div></div>
+    <div class="fu-chips"><span class="seg"><button class="on">All</button><button>Pending 4</button><button>Resolved 2</button></span>
+      <span class="seg"><button class="on">Medical + vision</button><button>Medical</button><button>Vision</button></span>
+      <span class="seg"><button class="on">Zero + partial</button><button>Zero pay</button><button>Partial pay</button></span>
+      <label><input type="checkbox"> No follow-up since flagged</label><label><input type="checkbox"> COB still to file</label><label><input type="checkbox"> Hide refraction-only (92015) denials (1)</label>
+      <label>Sort <select><option>Pending first, largest open amount</option></select></label>
+      <span class="muted">Showing 6 of 6</span></div>
+    <div class="fu-wrap" style="max-height:none"><table id="fuTbl"><thead><tr><th class="l">Service date</th><th class="l">Patient</th><th class="l">Claim</th><th class="l">Payer</th><th>Billed</th><th>Insurance paid</th><th>Still with insurance</th><th class="l">Result</th><th class="l">Status</th><th class="l">Latest follow-up</th><th class="l">COB</th></tr></thead><tbody><tr class="fur"><td class="l"><span class="caret">▸</span>2026-06-28</td>
+    <td class="l">Cara Diaz<div class="sm muted">MRN 503</div></td><td class="l"><a>1003</a></td>
+    <td class="l">EyeMed<div class="sm muted">Vision</div></td><td>$250.00</td><td>$100.00</td><td>$150.00</td>
+    <td class="l"><b>Partial pay</b><div class="sm">92014: 96 Benefit Level</div></td>
+    <td class="l"><span class="pill pend">Pending</span><div class="sm">$150.00 still with insurance</div></td>
+    <td class="l"><div><b>2026-07-07</b> · AR master log · Vasu</div><div class="sm">Claim In Process · Need to Allow Some Time</div><div class="sm muted">Claim in process</div></td><td class="l"><span class="na">—</span></td></tr><tr class="fur open"><td class="l"><span class="caret">▸</span>2026-06-12</td>
+    <td class="l">Bob Ray<div class="sm muted">MRN 502</div></td><td class="l"><a>1002</a></td>
+    <td class="l">EyeMed<div class="sm muted">Vision</div></td><td>$1,000.00</td><td>$900.00</td><td>$0.00</td>
+    <td class="l"><b>Partial pay</b><div class="sm">COB</div></td>
+    <td class="l"><span class="pill pend">Pending</span><div class="sm">COB claim not filed yet; $100.00 still open on the invoice</div></td>
+    <td class="l"><div><b>2026-07-09</b> · Submission log · Mo</div><div class="sm">COB claim not submitted</div><div class="sm muted">Waiting on EOB</div></td><td class="l"><span class="neg">Needed · not filed</span><div class="sm muted">COB log: Not submitted · Waiting on EOB</div></td></tr><tr class="fud"><td colspan="11"><div class="inv"><div class="sm" style="margin-bottom:6px">Flagged on <b>2026-07-08</b> by COB log. Invoice: billed $1,000.00, net $1,000.00 · insurance paid $900.00 · patient paid $0.00 · with insurance $0.00 · with patient $100.00 · <a>Open in Barti ↗</a></div><table style="margin-top:6px"><thead><tr><th>COB log: submitted</th><th>Status</th><th>Type</th><th>Insurance</th><th>Biller</th><th class="wrap">Comment</th></tr></thead><tbody><tr><td>2026-07-09</td><td style="text-align:left">Not submitted</td><td style="text-align:left">Vision</td><td style="text-align:left">VSP</td><td style="text-align:left">Mo</td><td class="wrap">Waiting on EOB</td></tr></tbody></table><div class="arnote" style="margin-top:8px"><b>All entries, newest first</b><div class="older-n"><div class="nh">2026-07-09 · Submission log · Mo</div><div>COB claim not submitted</div><div>Waiting on EOB</div></div><div class="older-n"><div class="nh">2026-07-02 · AR master log · Sakshi</div><div>Claim underpaid · Need to Submit</div><div>EOB shows underpayment</div></div></div></div></td></tr><tr class="fur"><td class="l"><span class="caret">▸</span>2026-06-22</td>
+    <td class="l">Jon Kim<div class="sm muted">MRN 510</div></td><td class="l"><a>1010</a></td>
+    <td class="l">Aetna<div class="sm muted">Medical</div></td><td>$100.00</td><td>$0.00</td><td>$80.00</td>
+    <td class="l"><b>Zero pay</b><div class="sm">92014: 22 COB</div></td>
+    <td class="l"><span class="pill pend">Pending</span><div class="sm">$80.00 still with insurance</div></td>
+    <td class="l"><div><b>2026-07-10</b> · Submission log · Mo</div><div class="sm">COB claim submitted</div><div class="sm muted">COB filed under claim# 555</div></td><td class="l"><span class="ok">Filed 2026-07-10</span><div class="sm muted">COB filed under claim# 555</div></td></tr><tr class="fur"><td class="l"><span class="caret">▸</span>2026-06-15</td>
+    <td class="l">NOBODY</td><td class="l"><span class="na">Not in Barti</span></td>
+    <td class="l">Aetna<div class="sm muted">Medical</div></td><td>$60.00</td><td>—</td><td>—</td>
+    <td class="l"><b>Not judged</b><div class="sm">92015: 96 Benefit Level</div></td>
+    <td class="l"><span class="pill pend">Pending</span><div class="sm">Not found in Barti: no invoice for a patient named NOBODY on 2026-06-15</div></td>
+    <td class="l"><span class="na">No follow-up recorded</span></td><td class="l"><span class="na">—</span></td></tr><tr class="fur"><td class="l"><span class="caret">▸</span>2026-06-10</td>
+    <td class="l">Ann Lee<div class="sm muted">MRN 501</div></td><td class="l"><a>1001</a></td>
+    <td class="l">Blue Cross Blue Shield of Illinois<div class="sm muted">Medical</div></td><td>$200.00</td><td>$120.00</td><td>$0.00</td>
+    <td class="l"><b>Partial pay</b><div class="sm">92014: 45 Contractual Allowance</div></td>
+    <td class="l"><span class="pill res">Resolved</span><div class="sm">Insurance paid $120.00</div></td>
+    <td class="l"><div><b>2026-07-09</b> · AR master log · Sujith</div><div class="sm">Claim Paid · Posted, No Action Required</div><div class="sm muted">Paid</div></td><td class="l"><span class="na">—</span></td></tr><tr class="fur"><td class="l"><span class="caret">▸</span>2026-06-15</td>
+    <td class="l">Dev Shah<div class="sm muted">MRN 504</div></td><td class="l"><a>1004</a></td>
+    <td class="l">VSP (Vision Service Plan)<div class="sm muted">Vision</div></td><td>$165.00</td><td>$0.00</td><td>$0.00</td>
+    <td class="l"><b>Zero pay</b><div class="sm">Allowed $0.00 on $165.00 billed</div></td>
+    <td class="l"><span class="pill res">Resolved</span><div class="sm">Moved to the patient: $165.00 with the patient</div></td>
+    <td class="l"><span class="na">No follow-up recorded</span></td><td class="l"><span class="na">—</span></td></tr></tbody></table></div></div>
+    </div>
+</div>
+<p class="cap">Sits right below the monthly report. Here one claim (Bob Ray) is clicked open to show every entry on it. Use the buttons to show only Pending, Medical or Vision, Zero or Partial pay, claims with no follow-up, or COB claims still to file. "Export follow-up CSV" downloads what is shown, with the summary on top.</p>
+
+<h2 class="sec">3. How to read each column</h2>
+<table class="rt">
+<tr><th>Column</th><th>What it shows</th></tr>
+<tr><td><b>Result</b></td><td><b>Zero pay</b> if insurance paid nothing on the claim, <b>Partial pay</b> if it paid part, with the denial reason codes underneath.</td></tr>
+<tr><td><b>Status</b></td><td><b>Resolved</b> once Barti shows nothing left with insurance (paid, adjusted off or moved to the patient) and no COB claim is outstanding. Otherwise <b>Pending</b>, with how much is still open. If the AR log says "closed" but Barti still shows a balance, it stays Pending with a note to post the adjustment.</td></tr>
+<tr><td><b>Latest follow-up</b></td><td>The newest AR, COB or TriZetto note: date, who, the action taken and the note text. Pending claims nobody has worked since they were flagged are marked in red.</td></tr>
+<tr><td><b>COB</b></td><td><b>Filed &lt;date&gt;</b> with the claim number from the COB submission log, <b>Needed · not filed</b>, <b>Not billable</b>, or "—" when no COB is needed.</td></tr>
+</table>
+
+<h2 class="sec">4. Today's numbers from the real reports</h2>
+<table class="rt">
+<tr><th>Claims flagged since March 2026</th><td>4,037</td></tr>
+<tr><th>Resolved</th><td>2,536</td></tr>
+<tr><th>Pending</th><td>1,501 ($199,681 still with insurance)</td></tr>
+<tr><th>Pending with no follow-up since flagged</th><td>542</td></tr>
+<tr><th>COB claims filed</th><td>742</td></tr>
+<tr><th>COB claims still to file</th><td>495</td></tr>
+</table>
+<p>Payment reports in the last upload stop at 30 October 2026, so some claims paid since then still show as pending. <b>Upload current Barti insurance and patient payment reports</b> with the other files and these numbers update.</p>
+
+<h2 class="sec">5. Files the team uploads each month</h2>
+<ul>
+<li>Barti charge report (production report) and Barti insurance and patient payment reports</li>
+<li>TriZetto denials (medical zero and partial pays)</li>
+<li>Posting team's Zero AA list and denial log (vision zero pays)</li>
+<li>COB submission log (filing status and dates)</li>
+<li>AR worklog / AR Conso (follow-up notes)</li>
+</ul>
+
+<h2 class="sec">6. Settings confirmed</h2>
+<ul>
+<li>Medical vs vision is decided by the payer (VSP, EyeMed, Davis and similar are vision).</li>
+<li>"From March" means date of service from March 2026, when Barti started.</li>
+<li>The posting team's denial log counts as zero-pay data, alongside TriZetto and Zero AA.</li>
+</ul>
+</div>
+</body>
+</html>
